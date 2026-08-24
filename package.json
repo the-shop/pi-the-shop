@@ -1,0 +1,24 @@
+{
+  "name": "pi-the-shop",
+  "version": "1.0.0",
+  "description": "Performance counters for pi: TTFT & tokens/sec per message, total agent run time, and timestamps after every message. Toggle each feature via /ts-settings.",
+  "keywords": [
+    "pi-package",
+    "pi",
+    "coding-agent",
+    "metrics",
+    "ttft",
+    "tokens-per-second",
+    "telemetry"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  },
+  "pi": {
+    "extensions": ["./index.ts"],
+    "image": "./screenshot.png"
+  }
+}
