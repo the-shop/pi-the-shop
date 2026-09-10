@@ -4,6 +4,10 @@ Performance counters for the [pi coding agent](https://pi.dev) — formerly `ttf
 
 ![the-shop in action](./screenshot.png)
 
+Part of [The Shop open-source workspace](https://github.com/the-shop/ts-open-source),
+pinned as the `pi-the-shop` submodule. The package is maintained in
+[the-shop/pi-the-shop](https://github.com/the-shop/pi-the-shop).
+
 ## Features
 
 Each feature is individually toggleable via `/ts-settings`:
