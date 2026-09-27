@@ -4,9 +4,11 @@
  * Features (each individually toggleable via /ts-settings):
  *   tps        Per-message TTFT & TPS metrics. Inline (transcript-only, never
  *              sent to the LLM): after each assistant message, a compact line
- *              like `ttft 412ms · 45.2 tok/s · 312 out`. Status line shows
- *              averages for the selected model. First message per session/model
- *              is warmup and excluded.
+ *              like `ttft 412ms · 45.2 tok/s · 312 out`. The rate is the decode
+ *              window: first streamed token → last streamed token (message-settle
+ *              time after the last token is reported separately as `settle`).
+ *              Status line shows averages for the selected model. First message
+ *              per session/model is warmup and excluded.
  *   runtime    Total agent run time. Status line segment shows cumulative time
  *              the agent spent working this session (`⏱ 1m 23s`), plus an
  *              inline line after each settled run (`run 8.2s · total 41s`).
@@ -82,6 +84,8 @@ interface Sample {
 	tokens: number;
 	reasoning?: number;
 	streamMs: number;
+	/** time between the last streamed token and the finalized message */
+	settleMs?: number;
 	model: string;
 	provider: string;
 	reqProvider: string;
@@ -93,6 +97,7 @@ interface Live {
 	requestStartMs: number;
 	messageStartMs: number;
 	firstDeltaMs?: number;
+	lastDeltaMs?: number;
 }
 
 interface TimestampData {
@@ -254,9 +259,10 @@ export default function (pi: ExtensionAPI) {
 		parts.push(`${s.tokens} ${theme.fg("dim", "out")}`);
 		let text = parts.join(` ${theme.fg("dim", "·")} `);
 		if (expanded) {
+			const settle = (s.settleMs ?? 0) > 50 ? ` · settle ${fmtMs(s.settleMs ?? 0)}` : "";
 			text += `\n${theme.fg(
 				"dim",
-				`  ${s.provider}/${s.model} · stream ${fmtMs(s.streamMs)}` +
+				`  ${s.provider}/${s.model} · decode window ${fmtMs(s.streamMs)}${settle}` +
 					(s.reasoning ? ` · ${s.reasoning} thinking` : "") +
 					` · ${new Date(s.timestamp).toLocaleTimeString()}`,
 			)}`;
@@ -322,7 +328,9 @@ export default function (pi: ExtensionAPI) {
 
 	pi.on("message_update", (event, _ctx) => {
 		if (!live || !DELTA_TYPES.has(event.assistantMessageEvent.type)) return;
-		if (live.firstDeltaMs === undefined) live.firstDeltaMs = Date.now();
+		const now = Date.now();
+		if (live.firstDeltaMs === undefined) live.firstDeltaMs = now;
+		live.lastDeltaMs = now;
 	});
 
 	pi.on("message_end", (event, ctx) => {
@@ -354,9 +362,14 @@ export default function (pi: ExtensionAPI) {
 
 		const now = Date.now();
 		const first = done.firstDeltaMs ?? done.messageStartMs;
+		const last = done.lastDeltaMs ?? now;
 		const ttftMs = Math.max(0, first - done.requestStartMs);
 		const tokens = message.usage?.output ?? 0;
-		const streamMs = Math.max(1, now - first);
+		// The decode window ends when the last token arrived, not when the message
+		// was finalized; settle time is reported separately so a slow finish does
+		// not deflate the rate.
+		const streamMs = Math.max(1, last - first);
+		const settleMs = Math.max(0, now - last);
 		const tps = tokens > 0 ? tokens / (streamMs / 1000) : Number.NaN;
 
 		const m = ctx.model;
@@ -366,6 +379,7 @@ export default function (pi: ExtensionAPI) {
 			tokens,
 			reasoning: message.usage?.reasoning,
 			streamMs,
+			settleMs,
 			model: message.responseModel ?? message.model,
 			provider: message.provider,
 			// Key on the requested model: `model` may differ (provider aliasing),

@@ -55,7 +55,7 @@ Settings persist globally in `<agent-config-dir>/the-shop.json`.
 ## How it's measured
 
 - **TTFT** — outgoing provider request → first streamed token delta.
-- **TPS** — final output tokens ÷ streaming window (first delta → message end).
+- **TPS** — final output tokens ÷ decode window (first streamed token → last streamed token). Time spent finalizing the message after the last token is reported separately as `settle` in the expanded line, so a slow finish can't deflate the rate.
 - **Runtime** — wall-clock time accumulated across low-level agent runs, committed when the agent settles.
 
 ## Status line
