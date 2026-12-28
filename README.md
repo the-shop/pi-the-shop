@@ -70,4 +70,4 @@ The `⏱` segment turns accent-colored while the agent is running.
 
 ## License
 
-[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) ([the-shop/mitnc](https://github.com/the-shop/mitnc)).
+[MIT + No Capture License (MITNC-1.1)](LICENSE) ([the-shop/mitnc](https://github.com/the-shop/mitnc)).
